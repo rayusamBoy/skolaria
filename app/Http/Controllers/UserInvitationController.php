@@ -93,7 +93,7 @@ class UserInvitationController extends Controller
         $invitation = $this->verifyInvitationToken($token);
 
         if (tenant()?->identification_mode === 'request_data') {
-            Cookie::queue(cookie('tenant', tenant()->getTenantKey(), 60 * 24 * 7));
+            Cookie::queue(cookie('tenant', tenant()->getTenantKey(), 60 * 24 * 30));
         }
 
         $data['nationals'] = $this->loc->getAllNationalities();
