@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\UserInvitationController;
 use App\Models\ApiClient;
+use App\Models\Setting;
 use App\Models\Tenant;
 use App\Models\UserRegistrationInvite;
 use App\User;
@@ -89,6 +90,19 @@ it('provisions a tenant and reuses it when the Portal retries the request', func
         expect(File::exists($databasePath))->toBeTrue()
             ->and($tenant->tenant_slug)->not->toBeEmpty()
             ->and($firstResponse->json('owner_invitation_url'))->toContain('?tenant='.$tenant->id);
+
+        // Provisioning is initiated by a central ApiClient. Tenant setting
+        // activities should still be recorded, but without a cross-database causer.
+        $settingActivities = tenancy()->run($tenant, fn () => DB::table('activity_log')
+            ->where('subject_type', Setting::class)
+            ->get());
+
+        expect($settingActivities)->not->toBeEmpty();
+
+        foreach ($settingActivities as $activity) {
+            expect($activity->causer_id)->toBeNull()
+                ->and($activity->causer_type)->toBeNull();
+        }
 
         $invitation = tenancy()->run($tenant, fn () => UserRegistrationInvite::query()
             ->where('status', UserRegistrationInvite::STATUS_PENDING)
