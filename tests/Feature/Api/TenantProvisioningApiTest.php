@@ -59,6 +59,7 @@ it('provisions a tenant and reuses it when the Portal retries the request', func
         'owner' => [
             'name' => 'Portal School Owner',
             'email' => 'owner987654@example.com',
+            'email_verified' => true,
         ],
     ];
 
