@@ -105,7 +105,7 @@ it('provisions a tenant and reuses it when the Portal retries the request', func
 
         expect($registrationView->getData()['roles']->pluck('name')->all())
             ->toContain(config('roles.default_roles.tenant.superadmin'))
-            ->and(\\array_key_exists(
+            ->and(\array_key_exists(
                 '_system_invitation_type',
                 $registrationView->getData()['prefilled']
             ))->toBeFalse();
