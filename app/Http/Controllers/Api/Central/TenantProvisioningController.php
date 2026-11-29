@@ -177,7 +177,8 @@ class TenantProvisioningController extends Controller
             ->where('status', UserRegistrationInvite::STATUS_PENDING)
             ->latest('id')
             ->get()
-            ->first(fn (UserRegistrationInvite $invite) => $invite->isSchoolOwnerInvitation());
+            ->first(fn (UserRegistrationInvite $invite) => $invite->isSchoolOwnerInvitation()
+                && ($invite->prefilled_data['email'] ?? null) === $owner['email']);
 
         if ($invitation && $invitation->hasUsableUrl()) {
             return;
@@ -212,7 +213,8 @@ class TenantProvisioningController extends Controller
             ->where('status', UserRegistrationInvite::STATUS_PENDING)
             ->latest('id')
             ->get()
-            ->first(fn (UserRegistrationInvite $invite) => $invite->isSchoolOwnerInvitation());
+            ->first(fn (UserRegistrationInvite $invite) => $invite->isSchoolOwnerInvitation()
+                && ($invite->prefilled_data['email'] ?? null) === $owner['email']);
     }
 
     private function invitationUrl(Tenant $tenant, string $token, string $slug): string
