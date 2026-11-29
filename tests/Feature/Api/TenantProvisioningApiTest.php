@@ -127,17 +127,24 @@ it('provisions a tenant and reuses it when the Portal retries the request', func
 
         expect($registrationResponse->getTargetUrl())->toContain('/login');
 
-        $registeredOwner = tenancy()->run($tenant, fn () => User::query()
-            ->where('email', 'owner987654@example.com')
-            ->first());
+        $ownerResult = tenancy()->run($tenant, function () {
+            $user = User::query()
+                ->where('email', 'owner987654@example.com')
+                ->first();
+
+            return [
+                'user' => $user,
+                'has_super_admin_role' => $user?->hasRole(config('roles.default_roles.tenant.superadmin')),
+            ];
+        });
 
         $approvedInvitation = tenancy()->run($tenant, fn () => UserRegistrationInvite::query()
             ->whereKey($invitation->id)
             ->first());
 
-        expect($registeredOwner)->not->toBeNull()
-            ->and($registeredOwner->hasVerifiedEmail())->toBeTrue()
-            ->and($registeredOwner->hasRole(config('roles.default_roles.tenant.superadmin')))->toBeTrue()
+        expect($ownerResult['user'])->not->toBeNull()
+            ->and($ownerResult['user']->hasVerifiedEmail())->toBeTrue()
+            ->and($ownerResult['has_super_admin_role'])->toBeTrue()
             ->and($approvedInvitation->status)->toBe(UserRegistrationInvite::STATUS_APPROVED);
     } finally {
         if (tenancy()->initialized) {
