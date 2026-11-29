@@ -140,7 +140,7 @@ class TenantProvisioningController extends Controller
                 'identification_mode' => $tenant->identification_mode,
                 'status' => 'provisioned',
                 'owner_invitation_url' => $invitation
-                    ? $this->invitationUrl($tenant, $invitation->token, $slug)
+                    ? $this->invitationUrl($tenant, $invitation->token)
                     : null,
             ], 200);
         } catch (Throwable $exception) {
@@ -200,7 +200,7 @@ class TenantProvisioningController extends Controller
         return UserRegistrationInvite::create($attributes);
     }
 
-    private function invitationUrl(Tenant $tenant, string $token, string $slug): string
+    private function invitationUrl(Tenant $tenant, string $token): string
     {
         $path = '/register/'.$token;
         $base = parse_url(config('app.url'));
