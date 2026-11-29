@@ -100,6 +100,14 @@ it('provisions a tenant and reuses it when the Portal retries the request', func
 
         expect(Tenant::query()->whereKey($tenant->id)->count())->toBe(1);
 
+        $registrationView = tenancy()->run($tenant, fn () => app(UserInvitationController::class)
+            ->show_registration_form($invitation->token));
+
+        expect($registrationView->getData()['roles']->pluck('name'))
+            ->toContain(config('roles.default_roles.tenant.superadmin'))
+            ->and($registrationView->getData()['prefilled'])
+            ->not->toHaveKey('_system_invitation_type');
+
         $registrationRequest = Request::create('/register/'.$invitation->token, 'POST', [
             'name' => 'Portal School Owner',
             'email' => 'owner987654@example.com',
