@@ -27,7 +27,7 @@
                                 method="post"
                                 enctype="multipart/form-data"
                                 class="wizard-form steps-validation"
-                                action="{{ route('users.registrations.submit', $invitation->token) }}"
+                                action="{{ route('users.registrations.submit', $invitation->token) }}{{ request()->filled('tenant') ? '?tenant='.urlencode(request()->query('tenant')) : '' }}"
                                 data-fouc
                             >
                                 @csrf
