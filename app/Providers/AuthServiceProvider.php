@@ -39,55 +39,48 @@ class AuthServiceProvider extends ServiceProvider
                 }
             }
 
-            return null;
-        });
+            // Root roles bypass tenant master-table locks.
+            if ($user?->hasAnyRole(Usr::getTenancyAwareRootRoles())) {
+                return true;
+            }
 
-        /*
-         * Register after every service provider has booted. Spatie registers
-         * its permission-granting Gate::before callback during boot, so this
-         * callback must be appended afterwards to make table locks authoritative.
-         */
-        $this->app->booted(function () {
-            Gate::before(function ($user, $ability) {
-                if (! is_string($ability) || $user?->hasAnyRole(Usr::getTenancyAwareRootRoles())) {
-                    return null;
-                }
-
-                if (config('tenancy.active_identification_mode') !== 'request_data') {
-                    return null;
-                }
-
+            /*
+             * Keep this check in the same Gate::before callback and before
+             * Spatie's permission callback. Gate stops at the first non-null
+             * result, so a later callback cannot revoke a permission Spatie
+             * has already granted.
+             */
+            if (
+                is_string($ability)
+                && config('tenancy.active_identification_mode') === 'request_data'
+            ) {
                 $tenant = tenancy()->tenant;
 
-                if (! $tenant) {
-                    return null;
-                }
+                if ($tenant) {
+                    $lockedTables = $tenant->locked_master_tables ?? [];
 
-                $lockedTables = $tenant->locked_master_tables ?? [];
+                    if (! empty($lockedTables)) {
+                        $tablePermissionMap = (new SyncMasterDataService)->getSyncableMappedTables();
+                        $readVerbs = ['view', 'show', 'list', 'index', 'manage'];
 
-                if (empty($lockedTables)) {
-                    return null;
-                }
+                        foreach ($lockedTables as $table) {
+                            $prefix = $tablePermissionMap[$table] ?? null;
 
-                $tablePermissionMap = (new SyncMasterDataService)->getSyncableMappedTables();
-                $readVerbs = ['view', 'show', 'list', 'index', 'manage'];
+                            if (! $prefix || ! str_starts_with($ability, "$prefix.")) {
+                                continue;
+                            }
 
-                foreach ($lockedTables as $table) {
-                    $prefix = $tablePermissionMap[$table] ?? null;
+                            $verb = substr($ability, strlen($prefix) + 1);
 
-                    if (! $prefix || ! str_starts_with($ability, "$prefix.")) {
-                        continue;
-                    }
-
-                    $verb = substr($ability, strlen($prefix) + 1);
-
-                    if (! in_array($verb, $readVerbs, true)) {
-                        return false;
+                            if (! in_array($verb, $readVerbs, true)) {
+                                return false;
+                            }
+                        }
                     }
                 }
+            }
 
-                return null;
-            });
+            return null;
         });
 
         Gate::define('viewLogViewer', fn (?User $user) => $user?->hasAnyRole(Usr::getTenancyAwareRootRoles()));
