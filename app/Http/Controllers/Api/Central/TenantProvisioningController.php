@@ -101,16 +101,6 @@ class TenantProvisioningController extends Controller
                     'exception' => $exception,
                 ]);
 
-                $partialTenant = Tenant::withTrashed()->find($tenantId);
-
-                if ($partialTenant) {
-                    try {
-                        $partialTenant->forceDelete();
-                    } catch (Throwable $cleanupException) {
-                        report($cleanupException);
-                    }
-                }
-
                 return response()->json([
                     'message' => 'The school tenant could not be provisioned. You can safely retry.',
                     'code' => 'tenant_provisioning_failed',
