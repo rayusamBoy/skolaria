@@ -56,6 +56,7 @@ class TenantProvisioningController extends Controller
             'school.contact_phone' => ['nullable', 'string', 'max:30'],
             'owner.name' => ['required', 'string', 'min:6', 'max:150'],
             'owner.email' => ['required', 'email', 'max:100'],
+            'owner.email_verified' => ['required', 'accepted'],
         ]);
 
         $portalSchoolId = (int) $validated['portal_school_id'];
@@ -198,6 +199,7 @@ class TenantProvisioningController extends Controller
                 '_system_invitation_type' => UserRegistrationInvite::SYSTEM_INVITATION_TYPE_SCHOOL_OWNER,
                 'name' => $owner['name'],
                 'email' => $owner['email'],
+                'email_verified_at' => now()->toDateTimeString(),
             ],
             'expires_at' => now()->addDays(7),
             'created_by' => null,
