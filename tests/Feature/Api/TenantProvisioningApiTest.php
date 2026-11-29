@@ -167,6 +167,7 @@ it('provisions a tenant and reuses it when the Portal retries the request', func
 
             return [
                 'user' => $user,
+                'has_verified_email' => $user?->hasVerifiedEmail(),
                 'has_super_admin_role' => $user?->hasRole(config('roles.default_roles.tenant.superadmin')),
             ];
         });
@@ -176,7 +177,7 @@ it('provisions a tenant and reuses it when the Portal retries the request', func
             ->first());
 
         expect($ownerResult['user'])->not->toBeNull()
-            ->and($ownerResult['user']->hasVerifiedEmail())->toBeTrue()
+            ->and($ownerResult['has_verified_email'])->toBeTrue()
             ->and($ownerResult['has_super_admin_role'])->toBeTrue()
             ->and($approvedInvitation->status)->toBe(UserRegistrationInvite::STATUS_APPROVED)
             ->and(\array_key_exists('password', $approvedInvitation->submitted_data))->toBeFalse()
