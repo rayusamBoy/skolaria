@@ -29,6 +29,11 @@ return Application::configure(basePath: dirname(__DIR__))
 
             if ($activeIdentificationMode === 'domain') {
                 foreach ($centralDomains as $domain) {
+                    Route::middleware('api')
+                        ->prefix('api')
+                        ->domain($domain)
+                        ->group(base_path('routes/api.php'));
+
                     Route::middleware('web')
                         ->domain($domain)
                         ->namespace('App\Http\Controllers')
