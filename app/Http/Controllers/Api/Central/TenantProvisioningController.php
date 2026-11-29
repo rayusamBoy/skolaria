@@ -102,7 +102,7 @@ class TenantProvisioningController extends Controller
             }
 
             try {
-                $tenant = $this->tenants->createTenant($attributes);
+                $tenant = $this->createTenantAndRunPipeline($attributes);
                 $tenant->update(['portal_tenant_ready' => true]);
             } catch (Throwable $exception) {
                 Log::error('Portal tenant provisioning failed during tenant creation.', [
@@ -169,6 +169,24 @@ class TenantProvisioningController extends Controller
                 'message' => 'The school tenant was created but final setup is incomplete. You can safely retry.',
                 'code' => 'tenant_setup_incomplete',
             ], 500);
+        }
+    }
+
+    /**
+     * Allow an orphaned database from an interrupted first attempt to be reused.
+     *
+     * The tenant ID is deterministic for this Portal school, so an existing
+     * database with this name belongs to the same provisioning operation.
+     */
+    private function createTenantAndRunPipeline(array $attributes): Tenant
+    {
+        $previousIgnoreExisting = CreateDatabase::$ignoreExisting;
+        CreateDatabase::$ignoreExisting = true;
+
+        try {
+            return $this->tenants->createTenant($attributes);
+        } finally {
+            CreateDatabase::$ignoreExisting = $previousIgnoreExisting;
         }
     }
 
