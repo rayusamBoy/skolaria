@@ -14,6 +14,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
+use Spatie\Activitylog\CauserResolver;
 use Stancl\Tenancy\Events\TenantCreated;
 use Stancl\Tenancy\Jobs\CreateDatabase;
 use Throwable;
@@ -138,15 +139,21 @@ class TenantProvisioningController extends Controller
                 ]);
             }
 
-            $invitation = tenancy()->run($tenant, function () use ($school, $owner) {
-                $this->settings->updateOrCreate('system_name', $school['name']);
-                $this->settings->updateOrCreate(
-                    'system_title',
-                    Qs::getStringAbbreviation($school['name'])
-                );
+            // The authenticated actor is a central ApiClient, while this
+            // activity log belongs to the tenant database. Keep the setting
+            // activity, but leave its causer null to respect the tenant users FK.
+            $invitation = tenancy()->run($tenant, fn () => CauserResolver::withCauser(
+                null,
+                function () use ($school, $owner) {
+                    $this->settings->updateOrCreate('system_name', $school['name']);
+                    $this->settings->updateOrCreate(
+                        'system_title',
+                        Qs::getStringAbbreviation($school['name'])
+                    );
 
-                return $this->createOrReuseOwnerInvitation($owner);
-            });
+                    return $this->createOrReuseOwnerInvitation($owner);
+                }
+            ));
 
             return response()->json([
                 'tenant_id' => $tenant->id,
