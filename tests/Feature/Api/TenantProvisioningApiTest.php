@@ -6,7 +6,6 @@ use App\Models\UserRegistrationInvite;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
-use Illuminate\Support\Str;
 use Laravel\Sanctum\Sanctum;
 use Stancl\Tenancy\Database\TenantDatabaseManagers\SQLiteDatabaseManager;
 
@@ -79,7 +78,8 @@ it('provisions a tenant and reuses it when the Portal retries the request', func
         $tenantStoragePath = tenancy()->run($tenant, fn () => storage_path());
 
         expect(File::exists($databasePath))->toBeTrue()
-            ->and($tenant->tenant_slug)->not->toBeEmpty();
+            ->and($tenant->tenant_slug)->not->toBeEmpty()
+            ->and($firstResponse->json('owner_invitation_url'))->toContain('?tenant='.$tenant->id);
 
         $invitation = tenancy()->run($tenant, fn () => UserRegistrationInvite::query()
             ->where('status', UserRegistrationInvite::STATUS_PENDING)
