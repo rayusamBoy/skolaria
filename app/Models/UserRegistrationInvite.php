@@ -38,6 +38,8 @@ class UserRegistrationInvite extends Model
 
     public const string STATUS_CANCELLED = 'cancelled';
 
+    public const string SYSTEM_INVITATION_TYPE_SCHOOL_OWNER = 'school_owner';
+
     /**
      * Bootstrap badge color for each status.
      */
@@ -52,6 +54,15 @@ class UserRegistrationInvite extends Model
     public function creator()
     {
         return $this->belongsTo(User::class, 'created_by');
+    }
+
+    /**
+     * Determine whether this invitation was generated for a Portal school owner.
+     */
+    public function isSchoolOwnerInvitation(): bool
+    {
+        return ($this->prefilled_data['_system_invitation_type'] ?? null)
+            === self::SYSTEM_INVITATION_TYPE_SCHOOL_OWNER;
     }
 
     /**
