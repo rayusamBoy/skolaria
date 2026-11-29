@@ -121,7 +121,7 @@ class TenantProvisioningController extends Controller
             if ($tenant->identification_mode === 'request_data') {
                 $tenant->update(['tenant_slug' => $slug]);
             } elseif (! $tenant->domains()->exists()) {
-                $centralHost = parse_url(config('app.url'), PHP_URL_HOST);
+                $centralHost = \parse_url(config('app.url'), PHP_URL_HOST);
 
                 abort_if(blank($centralHost), 500, 'The central application domain is not configured.');
 
@@ -221,11 +221,11 @@ class TenantProvisioningController extends Controller
     private function invitationUrl(Tenant $tenant, string $token): string
     {
         $path = '/register/'.$token;
-        $base = parse_url(config('app.url'));
+        $base = \parse_url(config('app.url'));
         $scheme = $base['scheme'] ?? 'https';
 
         if ($tenant->identification_mode === 'request_data') {
-            return rtrim(config('app.url'), '/').$path.'?tenant='.urlencode($tenant->id);
+            return r\trim(config('app.url'), '/').$path.'?tenant='.\urlencode($tenant->id);
         }
 
         $domain = $tenant->domains()->value('domain');
@@ -239,17 +239,17 @@ class TenantProvisioningController extends Controller
         $base = Str::slug($name);
         $base = Str::limit($base ?: 'school', 40, '');
 
-        return trim($base, '-').'-'.$portalSchoolId;
+        return \trim($base, '-').'-'.$portalSchoolId;
     }
 
     private function tenantIdForPortalSchool(int $portalSchoolId): string
     {
-        $namespace = hex2bin('6ba7b8119dad11d180b400c04fd430c8');
-        $hash = sha1($namespace.'skolaria-portal-school:'.$portalSchoolId);
-        $hex = substr($hash, 0, 32);
+        $namespace = \hex2bin('6ba7b8119dad11d180b400c04fd430c8');
+        $hash = \sha1($namespace.'skolaria-portal-school:'.$portalSchoolId);
+        $hex = \substr($hash, 0, 32);
         $hex[12] = '5';
-        $hex[16] = dechex((hexdec($hex[16]) & 0x3) | 0x8);
+        $hex[16] = \dechex((\hexdec($hex[16]) & 0x3) | 0x8);
 
-        return vsprintf('%s%s-%s-%s-%s-%s%s%s', str_split($hex, 4));
+        return \vsprintf('%s%s-%s-%s-%s-%s%s%s', \str_split($hex, 4));
     }
 }
