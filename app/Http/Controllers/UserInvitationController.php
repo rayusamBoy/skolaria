@@ -78,7 +78,7 @@ class UserInvitationController extends Controller
         $link = url("/register/{$invitation->token}");
 
         if (tenant()?->identification_mode === 'request_data') {
-            $link .= '?tenant='.urlencode(tenant()->getTenantKey());
+            $link .= '?tenant='.\urlencode(tenant()->getTenantKey());
         }
 
         return Qs::json(arr: ['ok' => true, 'link' => $link]);
@@ -102,7 +102,7 @@ class UserInvitationController extends Controller
         $excludedRoles = app(UserController::class)->getExcludedRoles();
 
         if ($invitation->isSchoolOwnerInvitation()) {
-            $excludedRoles = array_values(array_diff(
+            $excludedRoles = \array_values(\array_diff(
                 $excludedRoles,
                 [config('roles.default_roles.tenant.superadmin')]
             ));
@@ -113,7 +113,7 @@ class UserInvitationController extends Controller
             ->values();
 
         $data['permissions'] = $this->permission->getAllPermissions();
-        $data['prefilled'] = array_filter($invitation->prefilled_data) ?? [];
+        $data['prefilled'] = \array_filter($invitation->prefilled_data) ?? [];
         unset($data['prefilled']['_system_invitation_type']);
         $data['user_is_parent'] = \in_array(config('roles.default_roles.tenant.parent'), $user_invite_roles);
         $data['invitation'] = $invitation;
@@ -137,7 +137,7 @@ class UserInvitationController extends Controller
         }
 
         $data = $validator->validated();
-        $submitted_data = [...$data, ...array_filter($invitation->prefilled_data)];
+        $submitted_data = [...$data, ...\array_filter($invitation->prefilled_data)];
 
         if ($invitation->isSchoolOwnerInvitation()) {
             unset($submitted_data['_system_invitation_type']);
@@ -160,7 +160,7 @@ class UserInvitationController extends Controller
             $loginUrl = route('login');
 
             if ($request->filled('tenant')) {
-                $loginUrl .= '?tenant='.urlencode($request->query('tenant'));
+                $loginUrl .= '?tenant='.\urlencode($request->query('tenant'));
             }
 
             return redirect()->to($loginUrl)->with(
@@ -178,7 +178,7 @@ class UserInvitationController extends Controller
         $loginUrl = route('login');
 
         if ($request->filled('tenant')) {
-            $loginUrl .= '?tenant='.urlencode($request->query('tenant'));
+            $loginUrl .= '?tenant='.\urlencode($request->query('tenant'));
         }
 
         return redirect()->to($loginUrl)->with('invitation_registration_submitted', 'Your registration request has been submitted for review.');
