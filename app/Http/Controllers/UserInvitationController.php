@@ -77,6 +77,10 @@ class UserInvitationController extends Controller
 
         $link = url("/register/{$invitation->token}");
 
+        if (tenant()?->identification_mode === 'request_data') {
+            $link .= '?tenant='.urlencode(tenant()->getTenantKey());
+        }
+
         return Qs::json(arr: ['ok' => true, 'link' => $link]);
     }
 
@@ -153,7 +157,13 @@ class UserInvitationController extends Controller
                 ]);
             });
 
-            return redirect()->route('login')->with(
+            $loginUrl = route('login');
+
+            if ($request->filled('tenant')) {
+                $loginUrl .= '?tenant='.urlencode($request->query('tenant'));
+            }
+
+            return redirect()->to($loginUrl)->with(
                 'invitation_registration_submitted',
                 'Your school administrator account is ready. You can now sign in.'
             );
@@ -165,7 +175,13 @@ class UserInvitationController extends Controller
             'submitted_at' => now(),
         ]);
 
-        return redirect()->route('login')->with('invitation_registration_submitted', 'Your registration request has been submitted for review.');
+        $loginUrl = route('login');
+
+        if ($request->filled('tenant')) {
+            $loginUrl .= '?tenant='.urlencode($request->query('tenant'));
+        }
+
+        return redirect()->to($loginUrl)->with('invitation_registration_submitted', 'Your registration request has been submitted for review.');
     }
 
     /**
