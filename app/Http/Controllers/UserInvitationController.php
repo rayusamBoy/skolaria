@@ -17,6 +17,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cookie;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
@@ -86,6 +87,10 @@ class UserInvitationController extends Controller
     public function show_registration_form(string $token): View
     {
         $invitation = $this->verifyInvitationToken($token);
+
+        if (tenant()?->identification_mode === 'request_data') {
+            Cookie::queue(cookie('tenant', tenant()->getTenantKey(), 60 * 24 * 7));
+        }
 
         $data['nationals'] = $this->loc->getAllNationalities();
         $data['blood_groups'] = $this->user->getBloodGroups();
