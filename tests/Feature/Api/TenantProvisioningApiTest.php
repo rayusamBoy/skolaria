@@ -6,6 +6,7 @@ use App\Models\Tenant;
 use App\Models\UserRegistrationInvite;
 use App\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Http\Request;
@@ -99,6 +100,8 @@ it('provisions a tenant and reuses it when the Portal retries the request', func
             ->assertJsonPath('owner_invitation_url', $firstResponse->json('owner_invitation_url'));
 
         expect(Tenant::query()->whereKey($tenant->id)->count())->toBe(1);
+
+        Auth::logout();
 
         $registrationView = tenancy()->run($tenant, fn () => app(UserInvitationController::class)
             ->show_registration_form($invitation->token));
