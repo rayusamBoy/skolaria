@@ -72,6 +72,13 @@ class TenantProvisioningController extends Controller
             ], 409);
         }
 
+        if ($tenant && (int) $tenant->portal_school_id !== $portalSchoolId) {
+            return response()->json([
+                'message' => 'The generated tenant identifier is already assigned to another record.',
+                'code' => 'tenant_identifier_conflict',
+            ], 409);
+        }
+
         if (! $tenant) {
             $mode = config('tenancy.active_identification_mode');
             $slug = $this->tenantSlug($school['name'], $portalSchoolId);
