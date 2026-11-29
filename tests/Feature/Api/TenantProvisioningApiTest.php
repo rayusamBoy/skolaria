@@ -113,7 +113,10 @@ it('provisions a tenant and reuses it when the Portal retries the request', func
         $recoveryResponse->assertOk()
             ->assertJsonPath('tenant_id', $tenant->id);
 
-        Auth::logout();
+        // Sanctum::actingAs() makes the Sanctum RequestGuard the active guard.
+        // Reset the guard manager before continuing as a normal web guest.
+        Auth::forgetGuards();
+        Auth::shouldUse('web');
 
         $registrationView = tenancy()->run($tenant, fn () => app(UserInvitationController::class)
             ->show_registration_form($invitation->token));
