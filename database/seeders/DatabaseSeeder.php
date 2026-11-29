@@ -30,6 +30,15 @@ class DatabaseSeeder extends Seeder
             return;
         }
 
+        // The demo seeders below are intended for a newly created tenant only.
+        // Several legacy demo seeders replace their tables, which is unsafe
+        // when Stancl reruns the tenant-created pipeline during recovery.
+        if (\\DB::table('users')->exists()) {
+            $this->command?->info('Demo tenant data already exists; skipping demo seeders.');
+
+            return;
+        }
+
         $this->call(TenancyUsersTableSeeder::class);
         $this->call(TenancyStaffRecordsTableSeeder::class);
         $this->call(TenancyClassTypesTableSeeder::class);
