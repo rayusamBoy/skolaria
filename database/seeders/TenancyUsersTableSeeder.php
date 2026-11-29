@@ -16,10 +16,6 @@ class TenancyUsersTableSeeder extends Seeder
      */
     public function run(): void
     {
-        if (app()->environment('production')) {
-            return;
-        }
-
         $users = [
             [
                 'name' => 'Super Admin',
