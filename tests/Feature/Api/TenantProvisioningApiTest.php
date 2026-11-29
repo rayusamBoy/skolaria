@@ -69,6 +69,11 @@ it('provisions a tenant and reuses it when the Portal retries the request', func
     $tenant = null;
     $databasePath = null;
     $tenantStoragePath = null;
+    $databaseDirectory = storage_path('framework/testing-portal-tenants');
+
+    // A previous interrupted test may have left an orphaned SQLite database.
+    File::ensureDirectoryExists($databaseDirectory);
+    File::cleanDirectory($databaseDirectory);
 
     try {
         $firstResponse = $this->postJson('/api/tenants/provision', $payload);
@@ -181,6 +186,9 @@ it('provisions a tenant and reuses it when the Portal retries the request', func
         if ($tenantStoragePath && File::isDirectory($tenantStoragePath)) {
             File::deleteDirectory($tenantStoragePath);
         }
+
+        // Also remove the database when tenant creation failed before returning its model.
+        File::cleanDirectory($databaseDirectory);
     }
 });
 
