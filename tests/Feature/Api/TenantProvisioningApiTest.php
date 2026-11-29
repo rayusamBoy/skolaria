@@ -134,7 +134,7 @@ it('provisions a tenant and reuses it when the Portal retries the request', func
             'password' => 'SecurePass123!',
             'password_confirmation' => 'SecurePass123!',
             'gender' => 'Male',
-            'religion' => 'Not specified',
+            'religion' => 'Islam',
             'address' => 'Dar es Salaam',
             'state_id' => 4081,
             'lga_id' => 120780,
