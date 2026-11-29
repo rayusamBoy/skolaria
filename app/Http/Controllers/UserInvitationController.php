@@ -67,6 +67,7 @@ class UserInvitationController extends Controller
                 '_token',
                 '_method',
                 'expires_at',
+                '_system_invitation_type',
             ]),
             'expires_at' => $request->expires_at ?? now()->addDays(3),
             'created_by' => Auth::id(),
@@ -94,6 +95,7 @@ class UserInvitationController extends Controller
 
         $data['permissions'] = $this->permission->getAllPermissions();
         $data['prefilled'] = array_filter($invitation->prefilled_data) ?? [];
+        unset($data['prefilled']['_system_invitation_type']);
         $data['user_is_parent'] = \in_array(config('roles.default_roles.tenant.parent'), $user_invite_roles);
         $data['invitation'] = $invitation;
 
@@ -117,6 +119,30 @@ class UserInvitationController extends Controller
 
         $data = $validator->validated();
         $submitted_data = [...$data, ...array_filter($invitation->prefilled_data)];
+
+        if ($invitation->isSchoolOwnerInvitation()) {
+            unset($submitted_data['_system_invitation_type']);
+
+            $roles = \\is_array($invitation->roles)
+                ? $invitation->roles
+                : [$invitation->roles];
+
+            \\DB::transaction(function () use ($invitation, $submitted_data, $roles) {
+                $this->userService->storeUser($submitted_data, $roles);
+
+                $invitation->update([
+                    'status' => UserRegistrationInvite::STATUS_APPROVED,
+                    'submitted_data' => $submitted_data,
+                    'submitted_at' => now(),
+                    'approved_at' => now(),
+                ]);
+            });
+
+            return redirect()->route('login')->with(
+                'invitation_registration_submitted',
+                'Your school administrator account is ready. You can now sign in.'
+            );
+        }
 
         $invitation->update([
             'status' => UserRegistrationInvite::STATUS_SUBMITTED,
