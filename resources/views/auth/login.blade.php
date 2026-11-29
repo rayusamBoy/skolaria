@@ -3,6 +3,14 @@
 @section('page_title', 'Login')
 
 @section('content')
+    @php
+        if (tenant()?->identification_mode === 'request_data') {
+            \\Illuminate\\Support\\Facades\\Cookie::queue(
+                cookie('tenant', tenant()->getTenantKey(), 60 * 24 * 30)
+            );
+        }
+    @endphp
+
     <div class="page-content login-cover">
         <!-- Main content -->
         <div class="content-wrapper">
