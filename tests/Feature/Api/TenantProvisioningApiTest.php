@@ -78,7 +78,7 @@ it('provisions a tenant and reuses it when the Portal retries the request', func
             ->assertJsonPath('identification_mode', 'request_data');
 
         $tenant = Tenant::findOrFail($firstResponse->json('tenant_id'));
-        $databasePath = storage_path('framework/testing-portal-tenants/'.$tenant->tenancy_db_name);
+        $databasePath = storage_path('framework/testing-portal-tenants/'.$tenant->database()->getName());
         $tenantStoragePath = tenancy()->run($tenant, fn () => storage_path());
 
         expect(File::exists($databasePath))->toBeTrue()
