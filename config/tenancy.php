@@ -168,7 +168,7 @@ return [
                 // Set any of these to null to disable that method of identification
                 'header' => null,
                 'cookie' => 'tenant',
-                'query_parameter' => null,
+                'query_parameter' => 'tenant',
 
                 'tenant_model_column' => null, // null = tenant key
 
