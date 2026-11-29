@@ -62,7 +62,14 @@ class TenantProvisioningController extends Controller
         $school = $validated['school'];
         $owner = $validated['owner'];
         $tenantId = $this->tenantIdForPortalSchool($portalSchoolId);
-        $tenant = Tenant::find($tenantId);
+        $tenant = Tenant::withTrashed()->find($tenantId);
+
+        if ($tenant?->trashed()) {
+            return response()->json([
+                'message' => 'This school is linked to a deleted tenant. Contact Skolaria support before retrying.',
+                'code' => 'tenant_deleted',
+            ], 409);
+        }
 
         if (! $tenant) {
             $mode = config('tenancy.active_identification_mode');
