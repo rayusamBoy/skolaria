@@ -5,7 +5,7 @@
 @section('content')
     @php
         if (tenant()?->identification_mode === 'request_data') {
-            \\Illuminate\\Support\\Facades\\Cookie::queue(
+            \Illuminate\Support\Facades\Cookie::queue(
                 cookie('tenant', tenant()->getTenantKey(), 60 * 24 * 30)
             );
         }
