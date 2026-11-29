@@ -14,6 +14,8 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
+use Stancl\Tenancy\Events\TenantCreated;
+use Stancl\Tenancy\Jobs\CreateDatabase;
 use Throwable;
 
 class TenantProvisioningController extends Controller
@@ -101,6 +103,7 @@ class TenantProvisioningController extends Controller
 
             try {
                 $tenant = $this->tenants->createTenant($attributes);
+                $tenant->update(['portal_tenant_ready' => true]);
             } catch (Throwable $exception) {
                 Log::error('Portal tenant provisioning failed during tenant creation.', [
                     'portal_school_id' => $portalSchoolId,
@@ -118,6 +121,11 @@ class TenantProvisioningController extends Controller
         }
 
         try {
+            if (! $tenant->portal_tenant_ready) {
+                $this->rerunTenantCreationPipeline($tenant);
+                $tenant->update(['portal_tenant_ready' => true]);
+            }
+
             if ($tenant->identification_mode === 'request_data') {
                 $tenant->update(['tenant_slug' => $slug]);
             } elseif (! $tenant->domains()->exists()) {
@@ -161,6 +169,21 @@ class TenantProvisioningController extends Controller
                 'message' => 'The school tenant was created but final setup is incomplete. You can safely retry.',
                 'code' => 'tenant_setup_incomplete',
             ], 500);
+        }
+    }
+
+    /**
+     * Resume the existing Stancl pipeline when an earlier tenant creation was interrupted.
+     */
+    private function rerunTenantCreationPipeline(Tenant $tenant): void
+    {
+        $previousIgnoreExisting = CreateDatabase::$ignoreExisting;
+        CreateDatabase::$ignoreExisting = true;
+
+        try {
+            event(new TenantCreated($tenant));
+        } finally {
+            CreateDatabase::$ignoreExisting = $previousIgnoreExisting;
         }
     }
 
