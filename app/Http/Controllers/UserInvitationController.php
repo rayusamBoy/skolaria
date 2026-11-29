@@ -149,9 +149,12 @@ class UserInvitationController extends Controller
             DB::transaction(function () use ($invitation, $submitted_data, $roles) {
                 $this->userService->storeUser($submitted_data, $roles);
 
+                $storedSubmittedData = $submitted_data;
+                unset($storedSubmittedData['password'], $storedSubmittedData['password_confirmation']);
+
                 $invitation->update([
                     'status' => UserRegistrationInvite::STATUS_APPROVED,
-                    'submitted_data' => $submitted_data,
+                    'submitted_data' => $storedSubmittedData,
                     'submitted_at' => now(),
                     'approved_at' => now(),
                 ]);
