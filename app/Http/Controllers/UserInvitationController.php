@@ -17,6 +17,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use PermissionKit\Attributes\SkipPermission;
@@ -89,7 +90,16 @@ class UserInvitationController extends Controller
         $data['nationals'] = $this->loc->getAllNationalities();
         $data['blood_groups'] = $this->user->getBloodGroups();
         $user_invite_roles = \is_array($invitation->roles) ? $invitation->roles : [$invitation->roles];
-        $data['roles'] = $this->permission->getAllRoles(app(UserController::class)->getExcludedRoles())
+        $excludedRoles = app(UserController::class)->getExcludedRoles();
+
+        if ($invitation->isSchoolOwnerInvitation()) {
+            $excludedRoles = array_values(array_diff(
+                $excludedRoles,
+                [config('roles.default_roles.tenant.superadmin')]
+            ));
+        }
+
+        $data['roles'] = $this->permission->getAllRoles($excludedRoles)
             ->filter(fn ($role) => \in_array($role->name, $user_invite_roles))
             ->values();
 
@@ -123,11 +133,11 @@ class UserInvitationController extends Controller
         if ($invitation->isSchoolOwnerInvitation()) {
             unset($submitted_data['_system_invitation_type']);
 
-            $roles = \\is_array($invitation->roles)
+            $roles = \is_array($invitation->roles)
                 ? $invitation->roles
                 : [$invitation->roles];
 
-            \\DB::transaction(function () use ($invitation, $submitted_data, $roles) {
+            DB::transaction(function () use ($invitation, $submitted_data, $roles) {
                 $this->userService->storeUser($submitted_data, $roles);
 
                 $invitation->update([
