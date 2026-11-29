@@ -133,18 +133,14 @@ class TenantProvisioningController extends Controller
                 ]);
             }
 
-            tenancy()->run($tenant, function () use ($school, $owner, $tenant) {
+            $invitation = tenancy()->run($tenant, function () use ($school, $owner) {
                 $this->settings->updateOrCreate('system_name', $school['name']);
                 $this->settings->updateOrCreate(
                     'system_title',
                     Qs::getStringAbbreviation($school['name'])
                 );
 
-                $this->createOrReuseOwnerInvitation($owner);
-            });
-
-            $invitation = tenancy()->run($tenant, function () use ($owner) {
-                return $this->ownerInvitationFor($owner);
+                return $this->createOrReuseOwnerInvitation($owner);
             });
 
             return response()->json([
@@ -171,14 +167,14 @@ class TenantProvisioningController extends Controller
         }
     }
 
-    private function createOrReuseOwnerInvitation(array $owner): void
+    private function createOrReuseOwnerInvitation(array $owner): ?UserRegistrationInvite
     {
         $userExists = User::query()
             ->where('email', $owner['email'])
             ->exists();
 
         if ($userExists) {
-            return;
+            return null;
         }
 
         $invitation = UserRegistrationInvite::query()
@@ -189,7 +185,7 @@ class TenantProvisioningController extends Controller
                 && ($invite->prefilled_data['email'] ?? null) === $owner['email']);
 
         if ($invitation && $invitation->hasUsableUrl()) {
-            return;
+            return $invitation;
         }
 
         $attributes = [
@@ -207,23 +203,11 @@ class TenantProvisioningController extends Controller
 
         if ($invitation) {
             $invitation->update($attributes);
-        } else {
-            UserRegistrationInvite::create($attributes);
-        }
-    }
 
-    private function ownerInvitationFor(array $owner): ?UserRegistrationInvite
-    {
-        if (User::query()->where('email', $owner['email'])->exists()) {
-            return null;
+            return $invitation->refresh();
         }
 
-        return UserRegistrationInvite::query()
-            ->where('status', UserRegistrationInvite::STATUS_PENDING)
-            ->latest('id')
-            ->get()
-            ->first(fn (UserRegistrationInvite $invite) => $invite->isSchoolOwnerInvitation()
-                && ($invite->prefilled_data['email'] ?? null) === $owner['email']);
+        return UserRegistrationInvite::create($attributes);
     }
 
     private function invitationUrl(Tenant $tenant, string $token, string $slug): string
