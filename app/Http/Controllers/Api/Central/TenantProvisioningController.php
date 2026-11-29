@@ -174,12 +174,23 @@ class TenantProvisioningController extends Controller
             return null;
         }
 
-        $invitation = UserRegistrationInvite::query()
+        $pendingOwnerInvitations = UserRegistrationInvite::query()
             ->where('status', UserRegistrationInvite::STATUS_PENDING)
             ->latest('id')
             ->get()
-            ->first(fn (UserRegistrationInvite $invite) => $invite->isSchoolOwnerInvitation()
-                && ($invite->prefilled_data['email'] ?? null) === $owner['email']);
+            ->filter(fn (UserRegistrationInvite $invite) => $invite->isSchoolOwnerInvitation());
+
+        foreach ($pendingOwnerInvitations as $pendingInvitation) {
+            if (($pendingInvitation->prefilled_data['email'] ?? null) !== $owner['email']) {
+                $pendingInvitation->update([
+                    'status' => UserRegistrationInvite::STATUS_CANCELLED,
+                ]);
+            }
+        }
+
+        $invitation = $pendingOwnerInvitations->first(
+            fn (UserRegistrationInvite $invite) => ($invite->prefilled_data['email'] ?? null) === $owner['email']
+        );
 
         if ($invitation && $invitation->hasUsableUrl()) {
             return $invitation;
