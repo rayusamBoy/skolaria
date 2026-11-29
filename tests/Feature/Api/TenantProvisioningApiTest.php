@@ -190,8 +190,6 @@ it('provisions a tenant and reuses it when the Portal retries the request', func
             Tenant::withoutEvents(fn () => $tenant->forceDelete());
         }
 
-        DB::purge('tenant');
-
         if ($databasePath) {
             File::delete([
                 $databasePath,
