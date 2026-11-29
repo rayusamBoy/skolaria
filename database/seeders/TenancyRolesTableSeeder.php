@@ -3,16 +3,21 @@
 namespace Database\Seeders;
 
 use Illuminate\Database\Seeder;
+use App\User;
 use Illuminate\Support\Collection;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
+use Spatie\Permission\Guard;
 use Spatie\Permission\PermissionRegistrar;
 
 class TenancyRolesTableSeeder extends Seeder
 {
     public function run(): void
     {
-        $guard = config('auth.defaults.guard');
+        // Roles must use the guard resolved for the authenticatable model.
+        // The application's default guard may be `sanctum`, while App\\User
+        // intentionally resolves to `web` for Spatie role assignments.
+        $guard = Guard::getDefaultName(new User());
 
         $registrar = app(PermissionRegistrar::class);
         $registrar->forgetCachedPermissions();
