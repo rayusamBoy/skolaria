@@ -189,12 +189,18 @@ class TenantProvisioningController extends Controller
 
     private function createOrReuseOwnerInvitation(array $owner): ?UserRegistrationInvite
     {
-        $userExists = User::query()
+        $existingUser = User::query()
             ->where('email', $owner['email'])
-            ->exists();
+            ->first();
 
-        if ($userExists) {
-            return null;
+        if ($existingUser) {
+            if ($existingUser->hasRole(config('roles.default_roles.tenant.superadmin'))) {
+                return null;
+            }
+
+            throw new \\RuntimeException(
+                'An account with the Portal owner email already exists in this tenant without Super Admin access.'
+            );
         }
 
         $pendingOwnerInvitations = UserRegistrationInvite::query()
