@@ -59,6 +59,10 @@ return Application::configure(basePath: dirname(__DIR__))
                 Route::middleware('web')
                     ->namespace('App\Http\Controllers')
                     ->group(base_path('routes/web.php'));
+
+                Route::middleware('api')
+                    ->prefix('api')
+                    ->group(base_path('routes/api.php'));
             }
         },
     )
