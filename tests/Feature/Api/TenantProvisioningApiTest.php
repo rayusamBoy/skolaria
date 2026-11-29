@@ -101,6 +101,13 @@ it('provisions a tenant and reuses it when the Portal retries the request', func
 
         expect(Tenant::query()->whereKey($tenant->id)->count())->toBe(1);
 
+        $tenant->update(['portal_tenant_ready' => false]);
+
+        $recoveryResponse = $this->postJson('/api/tenants/provision', $payload);
+
+        $recoveryResponse->assertOk()
+            ->assertJsonPath('tenant_id', $tenant->id);
+
         Auth::logout();
 
         $registrationView = tenancy()->run($tenant, fn () => app(UserInvitationController::class)
