@@ -198,7 +198,7 @@ class TenantProvisioningController extends Controller
                 return null;
             }
 
-            throw new \\RuntimeException(
+            throw new \RuntimeException(
                 'An account with the Portal owner email already exists in this tenant without Super Admin access.'
             );
         }
