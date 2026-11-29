@@ -148,7 +148,9 @@ it('provisions a tenant and reuses it when the Portal retries the request', func
         expect($ownerResult['user'])->not->toBeNull()
             ->and($ownerResult['user']->hasVerifiedEmail())->toBeTrue()
             ->and($ownerResult['has_super_admin_role'])->toBeTrue()
-            ->and($approvedInvitation->status)->toBe(UserRegistrationInvite::STATUS_APPROVED);
+            ->and($approvedInvitation->status)->toBe(UserRegistrationInvite::STATUS_APPROVED)
+            ->and(\array_key_exists('password', $approvedInvitation->submitted_data))->toBeFalse()
+            ->and(\array_key_exists('password_confirmation', $approvedInvitation->submitted_data))->toBeFalse();
     } finally {
         if (tenancy()->initialized) {
             tenancy()->end();
