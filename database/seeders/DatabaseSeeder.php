@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Schema;
 
 class DatabaseSeeder extends Seeder
 {
@@ -33,7 +34,7 @@ class DatabaseSeeder extends Seeder
         // The demo seeders below are intended for a newly created tenant only.
         // Several legacy demo seeders replace their tables, which is unsafe
         // when Stancl reruns the tenant-created pipeline during recovery.
-        if (\\DB::table('users')->exists()) {
+        if (Schema::hasTable('users')) {
             $this->command?->info('Demo tenant data already exists; skipping demo seeders.');
 
             return;
