@@ -1,11 +1,14 @@
 <?php
 
+use App\Http\Controllers\UserInvitationController;
 use App\Models\ApiClient;
 use App\Models\Tenant;
 use App\Models\UserRegistrationInvite;
+use App\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
+use Illuminate\Http\Request;
 use Laravel\Sanctum\Sanctum;
 use Stancl\Tenancy\Database\TenantDatabaseManagers\SQLiteDatabaseManager;
 
@@ -96,6 +99,36 @@ it('provisions a tenant and reuses it when the Portal retries the request', func
             ->assertJsonPath('owner_invitation_url', $firstResponse->json('owner_invitation_url'));
 
         expect(Tenant::query()->whereKey($tenant->id)->count())->toBe(1);
+
+        $registrationRequest = Request::create('/register/'.$invitation->token, 'POST', [
+            'name' => 'Portal School Owner',
+            'email' => 'owner987654@example.com',
+            'password' => 'SecurePass123!',
+            'password_confirmation' => 'SecurePass123!',
+            'gender' => 'Male',
+            'address' => 'Dar es Salaam',
+            'state_id' => 4081,
+            'lga_id' => 120780,
+            'nationality_id' => 220,
+        ]);
+
+        $registrationResponse = tenancy()->run($tenant, fn () => app(UserInvitationController::class)
+            ->submit_registration($registrationRequest, $invitation->token));
+
+        expect($registrationResponse->getTargetUrl())->toContain('/login');
+
+        $registeredOwner = tenancy()->run($tenant, fn () => User::query()
+            ->where('email', 'owner987654@example.com')
+            ->first());
+
+        $approvedInvitation = tenancy()->run($tenant, fn () => UserRegistrationInvite::query()
+            ->whereKey($invitation->id)
+            ->first());
+
+        expect($registeredOwner)->not->toBeNull()
+            ->and($registeredOwner->hasVerifiedEmail())->toBeTrue()
+            ->and($registeredOwner->hasRole(config('roles.default_roles.tenant.superadmin')))->toBeTrue()
+            ->and($approvedInvitation->status)->toBe(UserRegistrationInvite::STATUS_APPROVED);
     } finally {
         if (tenancy()->initialized) {
             tenancy()->end();
