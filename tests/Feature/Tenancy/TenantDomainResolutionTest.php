@@ -4,9 +4,11 @@
 use App\Models\Tenant;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
 use Stancl\Tenancy\Exceptions\TenantCouldNotBeIdentifiedOnDomainException;
 use Stancl\Tenancy\Middleware\InitializeTenancyByDomain;
+use Stancl\Tenancy\Middleware\PreventAccessFromUnwantedDomains;
 
 beforeEach(function () {
     config([
@@ -102,6 +104,44 @@ it('resolves domains to their correct tenants', function () {
             if ($tenant && Tenant::withTrashed()->whereKey($tenant->getKey())->exists()) {
                 Tenant::withoutEvents(fn () => $tenant->forceDelete());
             }
+        }
+    }
+});
+
+it('initializes the tenant from the HTTP request host', function () {
+    $tenant = null;
+
+    try {
+        $tenant = Tenant::create([
+            'id' => (string) Str::uuid(),
+            'tenancy_db_name' => 'domain_http_'.Str::uuid().'.sqlite',
+        ]);
+
+        $domain = strtolower('school-'.Str::random(8).'.test');
+
+        $tenant->domains()->create(['domain' => $domain]);
+
+        Route::middleware([
+            InitializeTenancyByDomain::class,
+            PreventAccessFromUnwantedDomains::class,
+        ])->get('/__tests/domain-identification', function () {
+            return response()->json([
+                'tenant_id' => tenancy()->tenant?->getTenantKey(),
+            ]);
+        });
+
+        $this->get("http://{$domain}/__tests/domain-identification")
+            ->assertOk()
+            ->assertJsonPath('tenant_id', $tenant->getKey());
+
+        expect(tenancy()->tenant?->getTenantKey())->toBe($tenant->getKey());
+    } finally {
+        if (tenancy()->initialized) {
+            tenancy()->end();
+        }
+
+        if ($tenant && Tenant::withTrashed()->whereKey($tenant->getKey())->exists()) {
+            Tenant::withoutEvents(fn () => $tenant->forceDelete());
         }
     }
 });
