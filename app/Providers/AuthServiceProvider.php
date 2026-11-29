@@ -18,14 +18,11 @@ class AuthServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
-    }
-
-    /**
-     * Bootstrap services.
-     */
-    public function boot(): void
-    {
+        /*
+         * Register this callback during the provider registration phase.
+         * Spatie registers its permission-granting callback during boot,
+         * so our restrictions must be registered first.
+         */
         Gate::before(function ($user, $ability) {
             // Hard denies – even root cannot bypass these.
             if ($ability === 'deleteLogFolder' || $ability === 'deleteLogFile') {
@@ -33,7 +30,7 @@ class AuthServiceProvider extends ServiceProvider
             }
 
             // Disabled feature modules.
-            if (is_string($ability) && str_contains($ability, '.')) {
+            if (\is_string($ability) && \str_contains($ability, '.')) {
                 if (! app(FeatureModuleService::class)->isPermissionAllowed($ability)) {
                     return false;
                 }
@@ -44,14 +41,8 @@ class AuthServiceProvider extends ServiceProvider
                 return true;
             }
 
-            /*
-             * Keep this check in the same Gate::before callback and before
-             * Spatie's permission callback. Gate stops at the first non-null
-             * result, so a later callback cannot revoke a permission Spatie
-             * has already granted.
-             */
             if (
-                is_string($ability)
+                \is_string($ability)
                 && config('tenancy.active_identification_mode') === 'request_data'
             ) {
                 $tenant = tenancy()->tenant;
@@ -66,13 +57,13 @@ class AuthServiceProvider extends ServiceProvider
                         foreach ($lockedTables as $table) {
                             $prefix = $tablePermissionMap[$table] ?? null;
 
-                            if (! $prefix || ! str_starts_with($ability, "$prefix.")) {
+                            if (! $prefix || ! \str_starts_with($ability, "$prefix.")) {
                                 continue;
                             }
 
-                            $verb = substr($ability, strlen($prefix) + 1);
+                            $verb = \substr($ability, \strlen($prefix) + 1);
 
-                            if (! in_array($verb, $readVerbs, true)) {
+                            if (! \in_array($verb, $readVerbs, true)) {
                                 return false;
                             }
                         }
@@ -82,7 +73,13 @@ class AuthServiceProvider extends ServiceProvider
 
             return null;
         });
+    }
 
+    /**
+     * Bootstrap services.
+     */
+    public function boot(): void
+    {
         Gate::define('viewLogViewer', fn (?User $user) => $user?->hasAnyRole(Usr::getTenancyAwareRootRoles()));
         Gate::define('downloadLogFile', fn (?User $user, LogFile $file) => $user?->hasAnyRole(Usr::getTenancyAwareRootRoles()));
         Gate::define('downloadLogFolder', fn (?User $user, LogFolder $folder) => $user?->hasAnyRole(Usr::getTenancyAwareRootRoles()));
