@@ -31,6 +31,7 @@ beforeEach(function () {
     Tenant::withoutEvents(function () {
         Tenant::create([
             'id' => TENANT_COOKIE_TEST_ID,
+            'identification_mode' => 'request_data',
         ]);
     });
 
@@ -88,6 +89,12 @@ it('continues without a tenant when the cookie contains an unknown tenant id', f
         ]);
 });
 
+it('sets the tenant cookie before opening a request-data workspace login page', function () {
+    $this->get('/tenant-access/'.TENANT_COOKIE_TEST_ID)
+        ->assertRedirect('/login')
+        ->assertCookie('tenant', TENANT_COOKIE_TEST_ID);
+});
+
 it('loads the real login page with the tenant cookie', function () {
     $this->withCookie('tenant', TENANT_COOKIE_TEST_ID)
         ->get('/login')
@@ -121,6 +128,7 @@ it('switches tenant context when the tenant cookie changes', function () {
     Tenant::withoutEvents(function () {
         Tenant::create([
             'id' => SECOND_TENANT_COOKIE_TEST_ID,
+            'identification_mode' => 'request_data',
         ]);
     });
 

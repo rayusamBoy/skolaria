@@ -27,11 +27,11 @@ use Illuminate\Support\Facades\Route;
 
 /*
 |--------------------------------------------------------------------------
-| Request-data tenant invitation entry
+| Request-data tenant access and invitation entry
 |--------------------------------------------------------------------------
 |
-| Invitation links must establish the tenant cookie before the tenant
-| registration routes run. Keep tenant query-string identification disabled
+| Workspace and invitation links establish the tenant cookie before tenant
+| routes run. Keep tenant query-string identification disabled
 | globally; this route is the only public entry point that sets the cookie.
 |
 */
@@ -45,6 +45,15 @@ if (config('tenancy.active_identification_mode') === 'request_data') {
             ->route('users.registrations.show', ['token' => $token])
             ->withCookie(cookie('tenant', $tenant->getTenantKey(), 60 * 24 * 30));
     })->middleware('guest')->name('users.registrations.tenant_entry');
+
+    Route::get('/tenant-access/{tenantId}', function (string $tenantId) {
+        $tenant = Tenant::query()->findOrFail($tenantId);
+
+        abort_unless($tenant->identification_mode === 'request_data', 404);
+
+        return redirect('/login')
+            ->withCookie(cookie('tenant', $tenant->getTenantKey(), 60 * 24 * 30));
+    })->middleware('guest')->name('tenants.access');
 }
 
 Route::group(['middleware' => ['auth', 'checkForPassUpdate'], 'prefix' => 'central'], function () {
