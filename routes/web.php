@@ -11,6 +11,7 @@ use App\Http\Controllers\Central\SoftDeleteController as CentralSoftDeleteContro
 use App\Http\Controllers\Central\TenantController as CentralTenantController;
 use App\Http\Controllers\Central\UserController as CentralUserController;
 use App\Http\Controllers\TicketController;
+use App\Models\Tenant;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -23,6 +24,28 @@ use Illuminate\Support\Facades\Route;
 | Feel free to customize them however you want. Good luck!
 |
 */
+
+/*
+|--------------------------------------------------------------------------
+| Request-data tenant invitation entry
+|--------------------------------------------------------------------------
+|
+| Invitation links must establish the tenant cookie before the tenant
+| registration routes run. Keep tenant query-string identification disabled
+| globally; this route is the only public entry point that sets the cookie.
+|
+*/
+if (config('tenancy.active_identification_mode') === 'request_data') {
+    Route::get('/tenant-invitations/{tenantId}/{token}', function (string $tenantId, string $token) {
+        $tenant = Tenant::query()->findOrFail($tenantId);
+
+        abort_unless($tenant->identification_mode === 'request_data', 404);
+
+        return redirect()
+            ->route('users.registrations.show', ['token' => $token])
+            ->withCookie(cookie('tenant', $tenant->getTenantKey(), 60 * 24 * 30));
+    })->middleware('guest')->name('users.registrations.tenant_entry');
+}
 
 Route::group(['middleware' => ['auth', 'checkForPassUpdate'], 'prefix' => 'central'], function () {
     // Require 2FA for the routes below

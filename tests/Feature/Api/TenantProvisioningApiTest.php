@@ -89,7 +89,8 @@ it('provisions a tenant and reuses it when the Portal retries the request', func
 
         expect(File::exists($databasePath))->toBeTrue()
             ->and($tenant->tenant_slug)->not->toBeEmpty()
-            ->and($firstResponse->json('owner_invitation_url'))->toContain('?tenant='.$tenant->id);
+            ->and($firstResponse->json('owner_invitation_url'))
+            ->toContain('/tenant-invitations/'.$tenant->id.'/');
 
         // Provisioning is initiated by a central ApiClient. Tenant setting
         // activities should still be recorded, but without a cross-database causer.

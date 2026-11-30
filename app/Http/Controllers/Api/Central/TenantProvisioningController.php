@@ -272,7 +272,10 @@ class TenantProvisioningController extends Controller
         $scheme = $base['scheme'] ?? 'https';
 
         if ($tenant->identification_mode === 'request_data') {
-            return \rtrim(config('app.url'), '/').$path.'?tenant='.\urlencode($tenant->id);
+            return route('users.registrations.tenant_entry', [
+                'tenantId' => $tenant->getTenantKey(),
+                'token' => $token,
+            ]);
         }
 
         $domain = $tenant->domains()->value('domain');

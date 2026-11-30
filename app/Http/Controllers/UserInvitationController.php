@@ -75,10 +75,15 @@ class UserInvitationController extends Controller
             'created_by' => Auth::id(),
         ]);
 
-        $link = url("/register/{$invitation->token}");
+        $currentTenant = tenant();
 
-        if (tenant()?->identification_mode === 'request_data') {
-            $link .= '?tenant='.\urlencode(tenant()->getTenantKey());
+        if ($currentTenant?->identification_mode === 'request_data') {
+            $link = route('users.registrations.tenant_entry', [
+                'tenantId' => $currentTenant->getTenantKey(),
+                'token' => $invitation->token,
+            ]);
+        } else {
+            $link = url("/register/{$invitation->token}");
         }
 
         return Qs::json(arr: ['ok' => true, 'link' => $link]);
