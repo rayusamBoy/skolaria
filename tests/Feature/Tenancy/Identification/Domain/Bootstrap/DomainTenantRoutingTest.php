@@ -1,58 +1,76 @@
 <?php
 
+declare(strict_types=1);
+
+namespace Tests\Feature\Tenancy\Identification\Domain\Bootstrap;
+
 use App\Models\Tenant;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Str;
+use Tests\Support\DomainIdentificationTestCase;
 
-beforeEach(function () {
-    expect(config('tenancy.active_identification_mode'))->toBe('domain');
+class DomainTenantRoutingTest extends DomainIdentificationTestCase
+{
+    private ?Tenant $tenant = null;
 
-    config([
-        'cache.default' => 'file',
-        'cache.stores.file' => [
-            'driver' => 'file',
-            'path' => storage_path('framework/cache/data'),
-            'lock_path' => storage_path('framework/cache/data'),
-        ],
-        'tenancy.cache.stores' => ['file'],
-    ]);
+    protected function setUp(): void
+    {
+        parent::setUp();
 
-    Artisan::call('migrate', [
-        '--database' => config('tenancy.database.central_connection'),
-        '--path' => database_path('migrations'),
-        '--realpath' => true,
-        '--force' => true,
-    ]);
-});
+        $this->assertSame('domain', config('tenancy.active_identification_mode'));
 
-it('registers tenant routes through the domain identification bootstrap branch', function () {
-    $tenant = null;
-
-    try {
-        $tenant = Tenant::create([
-            'id' => (string) Str::uuid(),
-            'tenancy_db_name' => 'domain_bootstrap_'.Str::uuid().'.sqlite',
+        config([
+            'cache.default' => 'file',
+            'cache.stores.file' => [
+                'driver' => 'file',
+                'path' => storage_path('framework/cache/data'),
+                'lock_path' => storage_path('framework/cache/data'),
+            ],
+            'tenancy.cache.stores' => ['file'],
         ]);
 
-        $domain = strtolower('school-'.Str::random(8).'.test');
+        Artisan::call('migrate', [
+            '--database' => config('tenancy.database.central_connection'),
+            '--path' => database_path('migrations'),
+            '--realpath' => true,
+            '--force' => true,
+        ]);
+    }
 
-        $tenant->domains()->create(['domain' => $domain]);
+    public function test_registers_tenant_routes_through_the_domain_identification_bootstrap_branch(): void
+    {
+        try {
+            $this->tenant = Tenant::create([
+                'id' => (string) Str::uuid(),
+                'tenancy_db_name' => 'domain_bootstrap_'.Str::uuid().'.sqlite',
+            ]);
 
-        $response = $this->get("http://{$domain}/");
+            $domain = strtolower('school-'.Str::random(8).'.test');
 
-        $response->assertRedirect();
+            $this->tenant->domains()->create(['domain' => $domain]);
 
-        expect(parse_url($response->headers->get('Location'), PHP_URL_PATH))
-            ->toBe('/login')
-            ->and(tenancy()->initialized)->toBeTrue()
-            ->and(tenancy()->tenant->getTenantKey())->toBe($tenant->getKey());
-    } finally {
-        if (tenancy()->initialized) {
-            tenancy()->end();
-        }
+            $response = $this->get("http://{$domain}/");
 
-        if ($tenant && Tenant::withTrashed()->whereKey($tenant->getKey())->exists()) {
-            Tenant::withoutEvents(fn () => $tenant->forceDelete());
+            $response->assertRedirect();
+
+            $this->assertSame(
+                '/login',
+                parse_url($response->headers->get('Location'), PHP_URL_PATH)
+            );
+
+            $this->assertTrue(tenancy()->initialized);
+            $this->assertSame(
+                $this->tenant->getKey(),
+                tenancy()->tenant->getTenantKey()
+            );
+        } finally {
+            if (tenancy()->initialized) {
+                tenancy()->end();
+            }
+
+            if ($this->tenant && Tenant::withTrashed()->whereKey($this->tenant->getKey())->exists()) {
+                Tenant::withoutEvents(fn () => $this->tenant->forceDelete());
+            }
         }
     }
-});
+}
