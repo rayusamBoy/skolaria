@@ -37,6 +37,41 @@ class DomainTenantRoutingTest extends DomainIdentificationTestCase
         ]);
     }
 
+    public function test_tenant_entry_routes_redirect_to_the_tenant_domain_in_domain_mode(): void
+    {
+        $centralDomain = config('tenancy.identification.central_domains')[0] ?? null;
+
+        $this->assertNotEmpty($centralDomain);
+
+        try {
+            $this->tenant = Tenant::create([
+                'id' => (string) Str::uuid(),
+                'identification_mode' => 'domain',
+                'tenancy_db_name' => 'domain_entry_'.Str::uuid().'.sqlite',
+            ]);
+
+            $domain = strtolower('entry-'.Str::random(8).'.test');
+            $this->tenant->domains()->create(['domain' => $domain]);
+
+            $this->get("http://{$centralDomain}/tenant-access/{$this->tenant->getKey()}")
+                ->assertRedirect("http://{$domain}/login");
+
+            $token = 'domain-invitation-token';
+            $registrationPath = route('users.registrations.show', ['token' => $token], false);
+
+            $this->get("http://{$centralDomain}/tenant-invitations/{$this->tenant->getKey()}/{$token}")
+                ->assertRedirect("http://{$domain}{$registrationPath}");
+        } finally {
+            if (tenancy()->initialized) {
+                tenancy()->end();
+            }
+
+            if ($this->tenant && Tenant::withTrashed()->whereKey($this->tenant->getKey())->exists()) {
+                Tenant::withoutEvents(fn () => $this->tenant->forceDelete());
+            }
+        }
+    }
+
     public function test_registers_tenant_routes_through_the_domain_identification_bootstrap_branch(): void
     {
         try {

@@ -95,6 +95,14 @@ it('sets the tenant cookie before opening a request-data workspace login page', 
         ->assertCookie('tenant', TENANT_COOKIE_TEST_ID);
 });
 
+it('sets the tenant cookie before opening a request-data invitation registration page', function () {
+    $token = 'request-data-invitation-token';
+
+    $this->get('/tenant-invitations/'.TENANT_COOKIE_TEST_ID.'/'.$token)
+        ->assertRedirect(route('users.registrations.show', ['token' => $token]))
+        ->assertCookie('tenant', TENANT_COOKIE_TEST_ID);
+});
+
 it('loads the real login page with the tenant cookie', function () {
     $this->withCookie('tenant', TENANT_COOKIE_TEST_ID)
         ->get('/login')

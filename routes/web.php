@@ -35,26 +35,37 @@ use Illuminate\Support\Facades\Route;
 | globally; this route is the only public entry point that sets the cookie.
 |
 */
-if (config('tenancy.active_identification_mode') === 'request_data') {
-    Route::get('/tenant-invitations/{tenantId}/{token}', function (string $tenantId, string $token) {
-        $tenant = Tenant::query()->findOrFail($tenantId);
+Route::get('/tenant-invitations/{tenantId}/{token}', function (string $tenantId, string $token) {
+    $tenant = Tenant::query()->findOrFail($tenantId);
 
-        abort_unless($tenant->identification_mode === 'request_data', 404);
-
+    if ($tenant->identification_mode === 'request_data') {
         return redirect()
             ->route('users.registrations.show', ['token' => $token])
             ->withCookie(cookie('tenant', $tenant->getTenantKey(), 60 * 24 * 30));
-    })->middleware('guest')->name('users.registrations.tenant_entry');
+    }
 
-    Route::get('/tenant-access/{tenantId}', function (string $tenantId) {
-        $tenant = Tenant::query()->findOrFail($tenantId);
+    abort_unless($tenant->identification_mode === 'domain', 404);
 
-        abort_unless($tenant->identification_mode === 'request_data', 404);
+    $domain = $tenant->domains()->firstOrFail()->domain;
+    $registrationPath = route('users.registrations.show', ['token' => $token], false);
 
+    return redirect()->away(request()->getScheme().'://'.$domain.$registrationPath);
+})->middleware('guest')->name('users.registrations.tenant_entry');
+
+Route::get('/tenant-access/{tenantId}', function (string $tenantId) {
+    $tenant = Tenant::query()->findOrFail($tenantId);
+
+    if ($tenant->identification_mode === 'request_data') {
         return redirect('/login')
             ->withCookie(cookie('tenant', $tenant->getTenantKey(), 60 * 24 * 30));
-    })->middleware('guest')->name('tenants.access');
-}
+    }
+
+    abort_unless($tenant->identification_mode === 'domain', 404);
+
+    $domain = $tenant->domains()->firstOrFail()->domain;
+
+    return redirect()->away(request()->getScheme().'://'.$domain.'/login');
+})->middleware('guest')->name('tenants.access');
 
 Route::group(['middleware' => ['auth', 'checkForPassUpdate'], 'prefix' => 'central'], function () {
     // Require 2FA for the routes below
