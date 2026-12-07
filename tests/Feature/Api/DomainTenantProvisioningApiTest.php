@@ -6,6 +6,7 @@ namespace Tests\Feature\Api;
 
 use App\Models\ApiClient;
 use App\Models\Tenant;
+use App\Models\TenantDomain;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
@@ -114,6 +115,16 @@ class DomainTenantProvisioningApiTest extends DomainIdentificationTestCase
             $this->assertFileExists($this->databasePath);
             $this->assertSame($expectedDomain, $this->tenant->domains()->value('domain'));
             $this->assertSame($expectedDomain, $firstResponse->json('tenant_domain'));
+
+            $domainActivity = DB::table('activity_log')
+                ->where('subject_type', TenantDomain::class)
+                ->where('subject_id', $this->tenant->domains()->value('id'))
+                ->first();
+
+            $this->assertNotNull($domainActivity);
+            $this->assertNull($domainActivity->causer_id);
+            $this->assertNull($domainActivity->causer_type);
+
             $this->assertSame($expectedDomain, $parsedInvitationUrl['host'] ?? null);
             $this->assertStringStartsWith('/register/', $parsedInvitationUrl['path'] ?? '');
 
