@@ -46,7 +46,11 @@
 
                     <!-- Login card -->
                     <div class="col-md-5">
-                        <form class="login-form" method="post" action="{{ route('login') }}{{ request()->filled('tenant') ? '?tenant='.\urlencode(request()->query('tenant')) : '' }}">
+                        <form
+                            class="login-form"
+                            method="post"
+                            action="{{ route('login') }}{{ request()->filled('tenant') ? '?tenant='.\urlencode(request()->query('tenant')) : '' }}"
+                        >
                             @csrf
                             <div class="card mb-0">
                                 <div class="card-body">
