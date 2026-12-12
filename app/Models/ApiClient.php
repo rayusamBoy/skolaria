@@ -3,8 +3,8 @@
 namespace App\Models;
 
 use App\Traits\CentralDatabase;
-use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
+use Illuminate\Foundation\Auth\User as Authenticatable;
 use Laravel\Sanctum\HasApiTokens;
 
 class ApiClient extends Authenticatable

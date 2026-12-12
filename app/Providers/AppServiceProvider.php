@@ -2,10 +2,10 @@
 
 namespace App\Providers;
 
+use App\Http\Middleware\EnsureApiClientIsActive;
 use App\Listeners\HandleFailedFcmNotifications;
 use App\Listeners\RecordLoginHistory;
 use App\Listeners\TenantEventSubscriber;
-use App\Http\Middleware\EnsureApiClientIsActive;
 use App\Models\CentralPersonalAccessToken;
 use App\Observers\UserPasswordObserver;
 use App\User;

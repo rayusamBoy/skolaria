@@ -29,7 +29,6 @@ class TenantDomain extends BaseDomain
         return $this->belongsTo($tenantModel, Tenancy::tenantKeyColumn())->withTrashed(); // Tenant can be soft deleted
     }
 
-
     /**
      * API clients are not rows in the central users table referenced by
      * activity_log.causer_id. Keep the domain activity, but record it without
