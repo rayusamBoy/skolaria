@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "8b7fc86f81f2bd1ee0ddee3f0eec619a",
+    "content-hash": "3dea9fa5fbbfc90501aa5cb195a64f17",
     "packages": [
         {
             "name": "bacon/bacon-qr-code",
@@ -8355,10 +8355,16 @@
         {
             "name": "skolaria/laravel-permission-kit",
             "version": "dev-main",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/rayusamBoy/laravel-permission-kit.git",
+                "reference": "f0da47435e1b6afeabe94f6a5b896cc9cd2c4e22"
+            },
             "dist": {
-                "type": "path",
-                "url": "packages/laravel-permission-kit",
-                "reference": "86aa25070fba57bb5937df213d5b5c7c92893e4e"
+                "type": "zip",
+                "url": "https://api.github.com/repos/rayusamBoy/laravel-permission-kit/zipball/f0da47435e1b6afeabe94f6a5b896cc9cd2c4e22",
+                "reference": "f0da47435e1b6afeabe94f6a5b896cc9cd2c4e22",
+                "shasum": ""
             },
             "require": {
                 "illuminate/console": "^13.0",
@@ -8375,6 +8381,7 @@
                 "pestphp/pest": "^5.0",
                 "pestphp/pest-plugin-laravel": "^5.0.1"
             },
+            "default-branch": true,
             "type": "library",
             "extra": {
                 "laravel": {
@@ -8405,10 +8412,11 @@
                 "MIT"
             ],
             "description": "Generate, sync and enforce Spatie permissions by scanning controller methods.",
-            "transport-options": {
-                "symlink": true,
-                "relative": true
-            }
+            "support": {
+                "source": "https://github.com/rayusamBoy/laravel-permission-kit/tree/main",
+                "issues": "https://github.com/rayusamBoy/laravel-permission-kit/issues"
+            },
+            "time": "2026-12-19T13:24:22+00:00"
         },
         {
             "name": "spatie/browsershot",
