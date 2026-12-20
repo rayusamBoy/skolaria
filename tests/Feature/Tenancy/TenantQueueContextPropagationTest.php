@@ -1,23 +1,11 @@
-
 <?php
 
-use Illuminate\Contracts\Queue\ShouldQueue;
-use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Tests\Support\CreatesTestTenant;
-
-class TestTenantQueueJob implements ShouldQueue
-{
-    use Queueable;
-
-    public function handle(): void
-    {
-        //
-    }
-}
+use Tests\Support\TestTenantQueueJob;
 
 uses(RefreshDatabase::class, CreatesTestTenant::class);
 

@@ -30,7 +30,7 @@
         "pragmarx/recovery": "^0.2.1",
         "pusher/pusher-php-server": "^7.2",
         "silviolleite/laravelpwa": "^2.0",
-        "skolaria/laravel-permission-kit": "dev-main",
+        "skolaria/laravel-permission-kit": "^0.1.0",
         "spatie/browsershot": "^5.3",
         "spatie/image": "^3.9",
         "spatie/laravel-activitylog": "^4.8",
@@ -97,11 +97,5 @@
         }
     },
     "minimum-stability": "dev",
-    "prefer-stable": true,
-    "repositories": [
-        {
-            "type": "vcs",
-            "url": "https://github.com/rayusamBoy/laravel-permission-kit"
-        }
-    ]
+    "prefer-stable": true
 }
